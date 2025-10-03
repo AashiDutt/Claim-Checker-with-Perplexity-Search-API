@@ -8,10 +8,8 @@ document.getElementById('check-btn').addEventListener('click', async () => {
     status.textContent = '';
     
     try {
-      // Get active tab
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       
-      // Extract claims from the page
       const response = await chrome.tabs.sendMessage(tab.id, { action: 'extractClaims' });
       
       if (!response || !response.claims || response.claims.length === 0) {
@@ -22,13 +20,11 @@ document.getElementById('check-btn').addEventListener('click', async () => {
       
       status.textContent = `Found ${response.claims.length} claims. Checking...`;
       container.innerHTML = '';
-      
-      // Check each claim
+
       for (let i = 0; i < response.claims.length; i++) {
         const claim = response.claims[i];
         status.textContent = `Checking claim ${i + 1} of ${response.claims.length}...`;
         
-        // Create claim element
         const claimDiv = document.createElement('div');
         claimDiv.className = 'claim-item';
         claimDiv.innerHTML = `
@@ -37,7 +33,6 @@ document.getElementById('check-btn').addEventListener('click', async () => {
         `;
         container.appendChild(claimDiv);
         
-        // Check claim via background script
         chrome.runtime.sendMessage(
           { action: 'checkClaim', claim },
           (checkResponse) => {
@@ -90,7 +85,6 @@ document.getElementById('check-btn').addEventListener('click', async () => {
           }
         );
         
-        // Rate limiting: wait a bit between requests
         if (i < response.claims.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 500));
         }

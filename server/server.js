@@ -8,7 +8,6 @@ const PORT = 3000;
 app.use(cors());
 app.use(express.json());
 
-// Extract domain from URL
 function extractDomain(url) {
   try {
     const urlObj = new URL(url);
@@ -18,8 +17,6 @@ function extractDomain(url) {
   }
 }
 
-
-// Main endpoint
 app.post('/check-claim', async (req, res) => {
   try {
     const { claim } = req.body;
@@ -35,7 +32,6 @@ app.post('/check-claim', async (req, res) => {
       });
     }
 
-    // Call Perplexity Search API
     const response = await fetch('https://api.perplexity.ai/search', {
       method: 'POST',
       headers: {
@@ -66,19 +62,13 @@ app.post('/check-claim', async (req, res) => {
       });
     }
 
-    // Sort results by freshness (most recent first) as secondary criteria
-    // Perplexity already ranked by relevance, so we respect their order but prioritize recent content
     const sortedResults = searchResults.sort((a, b) => {
-      // Parse dates (use last_updated if available, otherwise date)
       const dateA = new Date(a.last_updated || a.date || 0);
       const dateB = new Date(b.last_updated || b.date || 0);
       
-      // Sort by date descending (most recent first)
       return dateB - dateA;
     });
-    
-    // Process top 3 sources from sorted results
-    // Only include fields that Perplexity actually provides
+
     const sources = sortedResults.slice(0, 3).map((result) => ({
       url: result.url,
       title: result.title,

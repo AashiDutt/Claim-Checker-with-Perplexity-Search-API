@@ -1,6 +1,5 @@
 // Extract article text from the page
 function extractArticleText() {
-    // Try common article selectors
     const selectors = [
       'article',
       '[role="article"]',
@@ -17,22 +16,18 @@ function extractArticleText() {
       }
     }
   
-    // Fallback to body text
     return document.body.innerText;
   }
   
-  // Extract claims from text using heuristics
   function extractClaims(text) {
-    // Find complete sentences by looking for sentence boundaries
     const sentenceMatches = text.match(/[^.!?]*[.!?]+/g) || [];
     const sentences = sentenceMatches
       .map(s => s.trim())
       .filter(s => s.length > 20 && s.length < 1000);
   
-    // Heuristics for "claimy" sentences
     const claimKeywords = [
-      /\d+%/,  // percentages
-      /\d+\s+(million|billion|thousand|trillion)/i,  // large numbers
+      /\d+%/, 
+      /\d+\s+(million|billion|thousand|trillion)/i, 
       /according to/i,
       /study shows/i,
       /research found/i,
@@ -42,45 +37,38 @@ function extractArticleText() {
       /increase|decrease|rise|fall/i,
       /more than|less than|at least/i,
       /proven|showed|demonstrated/i,
-      /investment|invest|create|generate/i,  // economic terms
-      /jobs|employment|economy/i,  // economic terms
-      /ripple effect|impact|effect/i  // economic impact terms
+      /investment|invest|create|generate/i,  
+      /jobs|employment|economy/i,  
+      /ripple effect|impact|effect/i  
     ];
   
     const claims = [];
     
     for (const sentence of sentences) {
-      // Check if sentence contains claim indicators
       const hasClaimKeyword = claimKeywords.some(regex => regex.test(sentence));
       
-      // Avoid navigation, UI elements, etc.
       const isValidLength = sentence.length > 30 && sentence.length < 800;
       const notNavigation = !/(click here|read more|subscribe|sign up|menu|home|cookie|privacy)/i.test(sentence);
       const hasCompleteThought = /[.!?]$/.test(sentence) || sentence.length > 50;
       
       if (hasClaimKeyword && isValidLength && notNavigation && hasCompleteThought) {
-        // Clean up the sentence
         let cleanSentence = sentence
-          .replace(/\s+/g, ' ')  // normalize whitespace
-          .replace(/^\s*[-•]\s*/, '')  // remove bullet points
+          .replace(/\s+/g, ' ')  
+          .replace(/^\s*[-•]\s*/, '') 
           .trim();
         
-        // Only add if it's a complete sentence or long enough
         if (cleanSentence.length > 30) {
           claims.push(cleanSentence);
         }
       }
     }
   
-    // Limit to top 10 most "claimy" sentences
     return claims.slice(0, 10);
   }
   
-// Store highlighted elements and their IDs
 let highlightedElements = new Map();
 let claimIdCounter = 0;
 
-// Function to highlight text on the page
 function highlightTextOnPage(claim, claimId) {
   const text = document.body.innerText;
   const claimWords = claim.toLowerCase().split(/\s+/).filter(word => word.length > 3);
@@ -110,7 +98,6 @@ function highlightTextOnPage(claim, claimId) {
   
   if (!bestMatch) return null;
   
-  // Find and highlight the matching text
   const walker = document.createTreeWalker(
     document.body,
     NodeFilter.SHOW_TEXT,
@@ -136,7 +123,6 @@ function highlightTextOnPage(claim, claimId) {
           position: relative;
         `;
         
-        // Wrap the text
         const textContent = node.textContent;
         const index = textContent.indexOf(bestMatch);
         if (index !== -1) {
@@ -163,22 +149,18 @@ function highlightTextOnPage(claim, claimId) {
             highlight.style.boxShadow = '0 1px 3px rgba(0,0,0,0.2)';
           });
           
-          // Add click handler to scroll to corresponding claim in side panel
           highlight.addEventListener('click', () => {
-            // Send message to side panel to highlight the corresponding claim
             chrome.runtime.sendMessage({
               action: 'highlightClaimInPanel',
               claimId: claimId
             });
             
-            // Add visual feedback
             highlight.style.background = 'linear-gradient(120deg, #10b981 0%, #059669 100%)';
             setTimeout(() => {
               highlight.style.background = 'linear-gradient(120deg, #fbbf24 0%, #f59e0b 100%)';
             }, 1000);
           });
           
-          // Store reference
           highlightedElements.set(claimId, highlight);
           return claimId;
         }
@@ -190,7 +172,6 @@ function highlightTextOnPage(claim, claimId) {
   return null;
 }
 
-// Function to remove highlights
 function removeHighlights() {
   highlightedElements.forEach((element, claimId) => {
     if (element && element.parentNode) {
@@ -204,7 +185,6 @@ function removeHighlights() {
   highlightedElements.clear();
 }
 
-// Listen for messages from side panel
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'extractClaims') {
     const text = extractArticleText();

@@ -1,26 +1,21 @@
 let claimCounter = 0;
 let currentHighlights = new Map();
 
-// Listen for messages from content script
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'highlightClaimInPanel') {
     const claimId = request.claimId;
     const claimElement = document.getElementById(`sidepanel-${claimId}`);
     
     if (claimElement) {
-      // Scroll to the claim
       claimElement.scrollIntoView({ 
         behavior: 'smooth', 
         block: 'center' 
       });
       
-      // Add highlight effect
       claimElement.classList.add('highlighted');
       
-      // Add a temporary pulse effect
       claimElement.style.animation = 'pulse 1s ease-in-out';
       
-      // Remove highlight after 3 seconds
       setTimeout(() => {
         claimElement.classList.remove('highlighted');
         claimElement.style.animation = '';
@@ -38,19 +33,15 @@ document.getElementById('check-btn').addEventListener('click', async () => {
     container.innerHTML = '<div class="loading">Extracting claims...</div>';
     status.textContent = '';
     
-    // Clear any existing highlights
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
       await chrome.tabs.sendMessage(tab.id, { action: 'removeHighlights' });
     } catch (error) {
-      // Silently ignore if no highlights to clear
     }
     
     try {
-      // Get active tab
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      
-      // Extract claims from the page
+    
       const response = await chrome.tabs.sendMessage(tab.id, { action: 'extractClaims' });
       
       if (!response || !response.claims || response.claims.length === 0) {
@@ -62,13 +53,11 @@ document.getElementById('check-btn').addEventListener('click', async () => {
       status.textContent = `Found ${response.claims.length} claims. Checking...`;
       container.innerHTML = '';
       
-      // Check each claim
       for (let i = 0; i < response.claims.length; i++) {
         const claim = response.claims[i];
         const claimId = `claim-${++claimCounter}`;
         status.textContent = `Checking claim ${i + 1} of ${response.claims.length}...`;
         
-        // Try to highlight the claim on the page
         try {
           await chrome.tabs.sendMessage(tab.id, { 
             action: 'highlightClaim', 
@@ -76,10 +65,9 @@ document.getElementById('check-btn').addEventListener('click', async () => {
             claimId 
           });
         } catch (error) {
-          // Silently ignore highlighting errors
+
         }
         
-        // Create claim element
         const claimDiv = document.createElement('div');
         claimDiv.className = 'claim-item';
         claimDiv.id = `sidepanel-${claimId}`;
@@ -88,8 +76,7 @@ document.getElementById('check-btn').addEventListener('click', async () => {
           <div class="loading">Verifying...</div>
         `;
         container.appendChild(claimDiv);
-        
-        // Check claim via background script
+
         chrome.runtime.sendMessage(
           { action: 'checkClaim', claim },
           (checkResponse) => {
@@ -118,7 +105,6 @@ document.getElementById('check-btn').addEventListener('click', async () => {
                 ${sourcesHtml}
               `;
               
-              // Store highlight reference
               currentHighlights.set(claimId, claimDiv);
             } else {
               claimDiv.innerHTML = `
@@ -129,7 +115,6 @@ document.getElementById('check-btn').addEventListener('click', async () => {
           }
         );
         
-        // Rate limiting: wait a bit between requests
         if (i < response.claims.length - 1) {
           await new Promise(resolve => setTimeout(resolve, 500));
         }
